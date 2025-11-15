@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   try {
     // Forward the request to n8n webhook
     const webhookResponse = await fetch(
-      "https://wlehd.app.n8n.cloud/webhook-test/tech-podcast",
+      "https://wlehd.app.n8n.cloud/webhook/tech-podcast",
       {
         method: "POST",
         headers: {
@@ -30,10 +30,33 @@ export default async function handler(req, res) {
     );
 
     // Get the response data
-    const data = await webhookResponse.json().catch(() => {
-      // If response is not JSON, try text
-      return webhookResponse.text().catch(() => ({}));
-    });
+    let data;
+    const contentType = webhookResponse.headers.get("content-type") || "";
+    const contentLength = webhookResponse.headers.get("content-length");
+
+    // Read the response body once
+    const text = await webhookResponse.text().catch(() => "");
+
+    // Check if response has content
+    if (contentLength === "0" || !text || text.trim() === "") {
+      // Empty response
+      data = { message: "Request processed successfully" };
+    } else if (
+      contentType.includes("application/json") ||
+      text.trim().startsWith("{") ||
+      text.trim().startsWith("[")
+    ) {
+      // Try to parse as JSON
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        // If JSON parsing fails, return as text
+        data = { text };
+      }
+    } else {
+      // Non-JSON response
+      data = { text };
+    }
 
     // Set CORS headers for the response
     res.setHeader("Access-Control-Allow-Origin", "*");

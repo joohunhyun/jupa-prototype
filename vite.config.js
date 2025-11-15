@@ -37,7 +37,7 @@ export default defineConfig({
         target: 'https://wlehd.app.n8n.cloud',
         changeOrigin: true,
         secure: true,
-        rewrite: (path) => '/webhook-test/tech-podcast', // Rewrite to the webhook endpoint
+        rewrite: (path) => '/webhook/tech-podcast', // Rewrite to the webhook endpoint
         configure: (proxy, _options) => {
           // Add CORS headers to all responses
           proxy.on('proxyRes', (proxyRes, req, res) => {

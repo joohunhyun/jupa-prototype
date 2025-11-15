@@ -11,6 +11,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('') // 'success' or 'error'
+  const [driveUrl, setDriveUrl] = useState('') // Google Drive URL from response
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -24,6 +25,7 @@ function App() {
 
     setLoading(true)
     setMessage('')
+    setDriveUrl('') // Clear previous drive URL
     
     try {
       // Send POST request to n8n webhook
@@ -47,9 +49,11 @@ function App() {
       
       // Success - use response message if available, otherwise use default
       let successMessage = '성공적으로 워크플로우가 실행되었습니다!'
+      let url = ''
       
-      // Check if the response contains a message or file info
+      // Check if the response contains a message and Google Drive URL
       if (data) {
+        // Extract the message
         if (data.message) {
           successMessage = data.message
         } else if (data.응답) {
@@ -58,22 +62,27 @@ function App() {
           successMessage = data
         }
         
-        // If there's file info, append it
-        if (data.fileInfo || data.file || data.googleDriveInfo) {
-          const fileInfo = data.fileInfo || data.file || data.googleDriveInfo
-          successMessage += fileInfo ? `\n파일 정보: ${JSON.stringify(fileInfo)}` : ''
+        // Extract Google Drive URL (webViewLink)
+        if (data.webViewLink) {
+          url = data.webViewLink
+        } else if (data.file?.webViewLink) {
+          url = data.file.webViewLink
+        } else if (data.googleDriveInfo?.webViewLink) {
+          url = data.googleDriveInfo.webViewLink
         }
       }
       
       setMessage(successMessage)
+      setDriveUrl(url)
       setMessageType('success')
       setTopic('') // Clear input on success
       
-      // Clear message after 8 seconds (longer if there's file info)
+      // Clear message after 15 seconds (longer to give time to click the link)
       setTimeout(() => {
         setMessage('')
         setMessageType('')
-      }, 8000)
+        setDriveUrl('')
+      }, 15000)
 
     } catch (error) {
       // Error handling
@@ -137,7 +146,17 @@ function App() {
             aria-atomic="true"
             className={`message ${messageType}`}
           >
-            {message}
+            <p>{message}</p>
+            {driveUrl && (
+              <a
+                href={driveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="drive-link"
+              >
+                Google Drive에서 파일 보기
+              </a>
+            )}
           </div>
         )}
       </div>
